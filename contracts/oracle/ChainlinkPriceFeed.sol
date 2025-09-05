@@ -2,7 +2,7 @@
 pragma solidity 0.8.19;
 
 import "@openzeppelin/contracts/utils/math/SafeMath.sol";
-import "@chainlink/contracts/src/v0.8/interfaces/AggregatorV3Interface.sol";
+import "../interfaces/AggregatorV3Interface.sol";
 import "../libraries/Roleable.sol";
 import "../interfaces/IChainlinkPriceFeed.sol";
 import "../interfaces/IAddressesProvider.sol";
@@ -24,11 +24,9 @@ contract ChainlinkPriceFeed is IChainlinkPriceFeed, Roleable {
 
     mapping(bytes32 => mapping(address => uint256)) public backtrackTokenPrices;
 
-    constructor(
-        IAddressesProvider _addressProvider,
-        address[] memory _assets,
-        address[] memory _feeds
-    ) Roleable(_addressProvider) {
+    constructor(IAddressesProvider _addressProvider, address[] memory _assets, address[] memory _feeds)
+        Roleable(_addressProvider)
+    {
         _setAssetPrices(_assets, _feeds);
         priceAge = 10;
     }
@@ -90,11 +88,13 @@ contract ChainlinkPriceFeed is IChainlinkPriceFeed, Roleable {
         return price;
     }
 
-    function updateHistoricalPrice(
-        address[] calldata tokens,
-        bytes[] calldata,
-        uint64 roundId
-    ) external payable onlyExecutor onlyBacktracking override {
+    function updateHistoricalPrice(address[] calldata tokens, bytes[] calldata, uint64 roundId)
+        external
+        payable
+        override
+        onlyExecutor
+        onlyBacktracking
+    {
         for (uint256 i = 0; i < tokens.length; i++) {
             (, uint256 price,,,) = getRoundData(tokens[i], uint80(roundId));
             address token = tokens[i];
@@ -103,25 +103,33 @@ contract ChainlinkPriceFeed is IChainlinkPriceFeed, Roleable {
         }
     }
 
-    function removeHistoricalPrice(
-        uint64 _backtrackRound,
-        address[] calldata tokens
-    ) external onlyExecutor onlyBacktracking {
+    function removeHistoricalPrice(uint64 _backtrackRound, address[] calldata tokens)
+        external
+        onlyExecutor
+        onlyBacktracking
+    {
         bytes32 backtrackRound = bytes32(abi.encodePacked(uint64(block.timestamp), _backtrackRound));
         for (uint256 i = 0; i < tokens.length; i++) {
             delete backtrackTokenPrices[backtrackRound][tokens[i]];
         }
     }
 
-    function getHistoricalPrice(
-        uint64 publishTime,
-        address token
-    ) external view onlyBacktracking override returns (uint256) {
+    function getHistoricalPrice(uint64 publishTime, address token)
+        external
+        view
+        override
+        onlyBacktracking
+        returns (uint256)
+    {
         bytes32 backtrackRound = bytes32(abi.encodePacked(uint64(block.timestamp), publishTime));
         return backtrackTokenPrices[backtrackRound][token];
     }
 
-    function latestRoundData(address token) public view returns (uint80 roundId, uint256 price, uint256 startedAt, uint256 updatedAt, uint80 answeredInRound) {
+    function latestRoundData(address token)
+        public
+        view
+        returns (uint80 roundId, uint256 price, uint256 startedAt, uint256 updatedAt, uint80 answeredInRound)
+    {
         address dataFeedAddress = dataFeeds[token];
         require(dataFeedAddress != address(0), "invalid data feed");
 
@@ -136,10 +144,11 @@ contract ChainlinkPriceFeed is IChainlinkPriceFeed, Roleable {
         price = uint256(answer) * (10 ** (PRICE_DECIMALS - _decimals));
     }
 
-    function getRoundData(
-        address token,
-        uint80 _roundId
-    ) public view returns (uint80 roundId, uint256 price, uint256 startedAt, uint256 updatedAt, uint80 answeredInRound) {
+    function getRoundData(address token, uint80 _roundId)
+        public
+        view
+        returns (uint80 roundId, uint256 price, uint256 startedAt, uint256 updatedAt, uint80 answeredInRound)
+    {
         address dataFeedAddress = dataFeeds[token];
         require(dataFeedAddress != address(0), "invalid data feed");
 
